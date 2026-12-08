@@ -19,10 +19,25 @@ def login(login_req: LoginRequest, db: Session = Depends(get_db)):
             detail="Credenciales de acceso incorrectas"
         )
     if not user.activo:
-        raise HTTPException(status_code=400, detail="Usuario inactivo")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Usuario inactivo")
+    
+    # Si pertenece a una empresa, verificar estado activo de la empresa
+    if user.empresa_id and user.empresa and not user.empresa.activo:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="La empresa se encuentra suspendida o inactiva"
+        )
         
-    access_token = create_access_token(subject=user.id, role=user.rol.nombre)
-    log_audit(db, usuario_id=user.id, accion="LOGIN", entidad="User", entidad_id=user.id, descripcion="Inicio de sesión exitoso")
+    access_token = create_access_token(subject=user.id, role=user.rol.nombre, empresa_id=user.empresa_id)
+    log_audit(
+        db,
+        usuario_id=user.id,
+        empresa_id=user.empresa_id,
+        accion="LOGIN",
+        entidad="User",
+        entidad_id=user.id,
+        descripcion=f"Inicio de sesión exitoso ({user.email})"
+    )
     
     return {
         "access_token": access_token,
@@ -30,7 +45,10 @@ def login(login_req: LoginRequest, db: Session = Depends(get_db)):
         "user_id": user.id,
         "nombre": user.nombre,
         "email": user.email,
-        "rol": user.rol.nombre
+        "rol": user.rol.nombre,
+        "empresa_id": user.empresa_id,
+        "empresa_nombre": user.empresa.nombre if user.empresa else "SaaS Global",
+        "permisos": user.permisos
     }
 
 @router.get("/me", response_model=UserResponse)

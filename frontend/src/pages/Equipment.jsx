@@ -14,8 +14,11 @@ import {
   PackageOpen,
   Cpu,
   Tablet,
+  Camera,
+  Image as ImageIcon,
 } from "lucide-react";
 import api from "../services/api";
+import { ImageUploadControl } from "../components/ImageUploadControl";
 
 const emptyForm = {
   cliente_id: "",
@@ -24,6 +27,7 @@ const emptyForm = {
   modelo: "",
   numero_serie: "",
   descripcion: "",
+  imagen_url: "",
 };
 
 function EquipmentIcon({ type }) {
@@ -293,6 +297,7 @@ export function Equipment() {
         modelo: form.modelo.trim(),
         numero_serie: form.numero_serie.trim() || null,
         descripcion: form.descripcion.trim() || null,
+        imagen_url: form.imagen_url.trim() || null,
       };
 
       await api.post("/equipment/", payload);
@@ -924,6 +929,15 @@ export function Equipment() {
                       maxLength={255}
                       placeholder="Describe brevemente el estado o características del equipo..."
                       className="w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:cursor-not-allowed disabled:bg-slate-50"
+                    />
+                  </div>
+
+                  {/* Imagen del Equipo */}
+                  <div className="sm:col-span-2">
+                    <ImageUploadControl
+                      value={form.imagen_url}
+                      onChange={(url) => setForm((prev) => ({ ...prev, imagen_url: url }))}
+                      label="Foto / Imagen del Equipo"
                     />
                   </div>
                 </div>

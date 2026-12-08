@@ -15,12 +15,27 @@ import {
   CreditCard,
   Bell,
   FileText,
+  Building2,
+  KeyRound,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
+import { hasModulePermission } from "../utils/permissions";
 
 const menu = [
+  {
+    title: "Plataforma SaaS",
+    items: [
+      {
+        name: "Empresas SaaS",
+        path: "/superadmin",
+        icon: Building2,
+        roles: ["SUPERADMIN"],
+        module: "superadmin",
+      },
+    ],
+  },
   {
     title: "Principal",
     items: [
@@ -28,7 +43,8 @@ const menu = [
         name: "Dashboard",
         path: "/",
         icon: LayoutDashboard,
-        roles: ["ADMIN", "TECNICO", "VENDEDOR"],
+        roles: ["SUPERADMIN", "ADMIN", "TECNICO", "VENDEDOR"],
+        module: "dashboard",
       },
     ],
   },
@@ -41,6 +57,7 @@ const menu = [
         path: "/servicios",
         icon: Wrench,
         roles: ["ADMIN", "TECNICO"],
+        module: "servicios",
       },
 
       {
@@ -48,13 +65,23 @@ const menu = [
         path: "/clientes",
         icon: Users,
         roles: ["ADMIN", "TECNICO", "VENDEDOR"],
+        module: "clientes",
       },
 
       {
         name: "Equipos",
         path: "/equipos",
         icon: MonitorSmartphone,
-        roles: ["ADMIN", "TECNICO"],
+        roles: ["ADMIN", "TECNICO", "VENDEDOR"],
+        module: "equipos",
+      },
+
+      {
+        name: "Licencias",
+        path: "/licencias",
+        icon: KeyRound,
+        roles: ["ADMIN", "TECNICO", "VENDEDOR"],
+        module: "licencias",
       },
 
       {
@@ -62,6 +89,7 @@ const menu = [
         path: "/productos",
         icon: ShoppingCart,
         roles: ["ADMIN", "TECNICO", "VENDEDOR"],
+        module: "productos",
       },
 
       {
@@ -69,6 +97,7 @@ const menu = [
         path: "/pagos",
         icon: CreditCard,
         roles: ["ADMIN", "VENDEDOR"],
+        module: "pagos",
       },
 
       {
@@ -76,8 +105,17 @@ const menu = [
         path: "/comprobantes",
         icon: FileText,
         roles: ["ADMIN", "VENDEDOR"],
+        module: "comprobantes",
       },
+      
 
+     {
+        name: "Cotizaciones",
+        path: "/cotizaciones",
+        icon: FileText,
+        roles: ["ADMIN", "VENDEDOR"],
+        module: "cotizaciones",
+      },  
 
     ],
   },
@@ -90,13 +128,15 @@ const menu = [
         path: "/usuarios",
         icon: UserCog,
         roles: ["ADMIN"],
+        module: "usuarios",
       },
 
       {
         name: "Auditoría",
         path: "/auditoria",
         icon: ShieldCheck,
-        roles: ["ADMIN"],
+        roles: ["ADMIN", "SUPERADMIN"],
+        module: "auditoria",
       },
 
       {
@@ -104,6 +144,7 @@ const menu = [
         path: "/notificaciones",
         icon: Bell,
         roles: ["ADMIN", "TECNICO", "VENDEDOR"],
+        module: "notificaciones",
       },
     ],
   },
@@ -122,9 +163,17 @@ export function Sidebar({ open, onClose }) {
     .map((section) => {
       return {
         ...section,
-        items: section.items.filter((item) =>
-          item.roles.includes(role)
-        ),
+        items: section.items.filter((item) => {
+          // 1. Validar por rol
+          if (!item.roles.includes(role)) return false;
+          // 2. Validar permiso granular si está definido para el módulo
+          if (item.module && item.module !== "superadmin" && item.module !== "dashboard") {
+            if (!hasModulePermission(user, item.module, "ver")) {
+              return false;
+            }
+          }
+          return true;
+        }),
       };
     })
     .filter((section) => section.items.length > 0);
@@ -184,7 +233,7 @@ export function Sidebar({ open, onClose }) {
 
             <div>
               <h1 className="text-lg font-bold tracking-tight text-slate-900">
-                SIGES
+                SisTec
               </h1>
 
               <p className="text-[10px] font-medium uppercase tracking-widest text-slate-400">
@@ -215,18 +264,18 @@ export function Sidebar({ open, onClose }) {
 
           <div className="flex items-center gap-3">
 
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white font-semibold text-indigo-600 shadow-sm">
-              ME
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white font-semibold text-indigo-600 shadow-sm uppercase">
+              {String(user?.empresa_nombre || (role === "SUPERADMIN" ? "SAAS" : "ST")).slice(0, 2)}
             </div>
 
             <div className="min-w-0 flex-1">
 
-              <p className="truncate text-sm font-semibold text-slate-800">
-                Mi Empresa
+              <p className="truncate text-sm font-semibold text-slate-800" title={user?.empresa_nombre || "SisTec SaaS"}>
+                {user?.empresa_nombre || (role === "SUPERADMIN" ? "Plataforma Global SaaS" : "SisTec SaaS")}
               </p>
 
               <p className="truncate text-xs text-slate-500">
-                Plan Profesional
+                {role === "SUPERADMIN" ? "Administrador Multi-tenant" : "Organización Activa"}
               </p>
 
             </div>

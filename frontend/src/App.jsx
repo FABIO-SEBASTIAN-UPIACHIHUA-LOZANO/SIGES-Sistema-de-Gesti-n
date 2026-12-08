@@ -14,6 +14,7 @@ import {
 } from "./context/AuthContext";
 
 import { Layout } from "./components/Layout";
+import { hasModulePermission } from "./utils/permissions";
 
 import { Login } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
@@ -26,8 +27,14 @@ import { Audit } from "./pages/Audit";
 import { ServiceDetail } from "./pages/ServiceDetail";
 
 import { Payments } from "./pages/Payments";
-
 import { Invoices } from "./pages/Invoices";
+import { Superadmin } from "./pages/Superadmin";
+import { Licenses } from "./pages/Licenses";
+import { MobileCameraUpload } from "./pages/MobileCameraUpload";
+
+import { Quotations } from "./pages/Quotations";
+
+
 
 function getRole(user) {
   return (
@@ -42,7 +49,7 @@ function getRole(user) {
 }
 
 
-function ProtectedRoute({ children, roles }) {
+function ProtectedRoute({ children, roles, module }) {
   const { user, loading } = useContext(AuthContext);
 
   if (loading) {
@@ -52,7 +59,7 @@ function ProtectedRoute({ children, roles }) {
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-indigo-600" />
 
           <p className="mt-4 text-sm text-slate-500">
-            Cargando SIGES...
+            Cargando SisTec...
           </p>
         </div>
       </div>
@@ -71,6 +78,10 @@ function ProtectedRoute({ children, roles }) {
     }
   }
 
+  if (module && !hasModulePermission(user, module, "ver")) {
+    return <Navigate to="/" replace />;
+  }
+
   return children;
 }
 
@@ -82,11 +93,15 @@ export default function App() {
         <Routes>
 
           {/* =========================
-              LOGIN
+              LOGIN & CAPTURA MÓVIL
           ========================== */}
           <Route
             path="/login"
             element={<Login />}
+          />
+          <Route
+            path="/captura-movil/:sessionId"
+            element={<MobileCameraUpload />}
           />
 
 
@@ -98,6 +113,7 @@ export default function App() {
             element={
               <ProtectedRoute
                 roles={[
+                  "SUPERADMIN",
                   "ADMIN",
                   "TECNICO",
                   "VENDEDOR",
@@ -129,6 +145,7 @@ export default function App() {
                     "ADMIN",
                     "TECNICO",
                   ]}
+                  module="servicios"
                 >
                   <Services />
                 </ProtectedRoute>
@@ -143,6 +160,7 @@ export default function App() {
                     "ADMIN",
                     "TECNICO",
                   ]}
+                  module="servicios"
                 >
                   <ServiceDetail />
                 </ProtectedRoute>
@@ -163,6 +181,7 @@ export default function App() {
                     "TECNICO",
                     "VENDEDOR",
                   ]}
+                  module="clientes"
                 >
                   <Clients />
                 </ProtectedRoute>
@@ -183,8 +202,28 @@ export default function App() {
                     "TECNICO",
                     "VENDEDOR",
                   ]}
+                  module="equipos"
                 >
                   <Equipment />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* =========================
+                LICENCIAS DE SOFTWARE
+            ========================== */}
+            <Route
+              path="licencias"
+              element={
+                <ProtectedRoute
+                  roles={[
+                    "ADMIN",
+                    "TECNICO",
+                    "VENDEDOR",
+                  ]}
+                  module="licencias"
+                >
+                  <Licenses />
                 </ProtectedRoute>
               }
             />
@@ -203,6 +242,7 @@ export default function App() {
                     "TECNICO",
                     "VENDEDOR",
                   ]}
+                  module="productos"
                 >
                   <Inventory />
                 </ProtectedRoute>
@@ -221,6 +261,7 @@ export default function App() {
                     "ADMIN",
                     "VENDEDOR",
                   ]}
+                  module="pagos"
                 >
                   <Payments />
                 </ProtectedRoute>
@@ -239,6 +280,7 @@ export default function App() {
                     "ADMIN",
                     "VENDEDOR",
                   ]}
+                  module="comprobantes"
                 >
                   <Invoices />
                 </ProtectedRoute>
@@ -246,6 +288,26 @@ export default function App() {
             />
 
 
+
+              {/* =========================
+                    COTIZACIONES
+                    ADMIN + VENDEDOR
+                ========================= */}
+              <Route
+                  path="cotizaciones"
+                  element={
+                    <ProtectedRoute
+                      roles={[
+                        "ADMIN",
+                        "VENDEDOR",
+                      ]}
+                      module="cotizaciones"
+                    >
+                      <Quotations />
+                    </ProtectedRoute>
+                  }
+                />
+                
 
             {/* =========================
                 USUARIOS
@@ -263,13 +325,26 @@ export default function App() {
 
             {/* =========================
                 AUDITORÍA
-                SOLO ADMIN
+                ADMIN + SUPERADMIN
             ========================== */}
             <Route
               path="auditoria"
               element={
-                <ProtectedRoute roles={["ADMIN"]}>
+                <ProtectedRoute roles={["ADMIN", "SUPERADMIN"]}>
                   <Audit />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* =========================
+                SUPERADMIN PLATFORM
+                SOLO SUPERADMIN
+            ========================== */}
+            <Route
+              path="superadmin"
+              element={
+                <ProtectedRoute roles={["SUPERADMIN"]}>
+                  <Superadmin />
                 </ProtectedRoute>
               }
             />

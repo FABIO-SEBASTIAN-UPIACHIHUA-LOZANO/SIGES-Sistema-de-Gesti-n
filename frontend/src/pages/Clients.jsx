@@ -286,7 +286,7 @@ const handleSubmit = async (event) => {
               </h1>
 
               <p className="mt-0.5 text-sm text-slate-500">
-                Gestiona los clientes registrados en SIGES.
+                Gestiona los clientes registrados en SisTec.
               </p>
             </div>
           </div>
@@ -751,7 +751,7 @@ const handleSubmit = async (event) => {
                 <p className="mt-1 text-sm text-slate-500">
                   {editingClient
                     ? "Actualiza la información del cliente."
-                    : "Registra un nuevo cliente en SIGES."}
+                    : "Registra un nuevo cliente en SisTec."}
                 </p>
               </div>
 

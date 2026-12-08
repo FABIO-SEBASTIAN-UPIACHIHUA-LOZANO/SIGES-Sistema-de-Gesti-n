@@ -24,3 +24,7 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+# Archivos locales y datos de prueba
+backend/static/uploads/
+siges_antes_0006.sql
+SIGES-Sistema-de-Gesti-n-main/

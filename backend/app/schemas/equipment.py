@@ -9,6 +9,7 @@ class EquipmentBase(BaseModel):
     modelo: str
     numero_serie: Optional[str] = None
     descripcion: Optional[str] = None
+    imagen_url: Optional[str] = None
 
 class EquipmentCreate(EquipmentBase):
     pass

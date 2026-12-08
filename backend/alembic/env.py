@@ -36,9 +36,9 @@ from app.models import (
     notification,
     audit,
     service_item,
+    quotation,
+    payment_evidence,
 )
-
-
 # ============================================================
 # ALEMBIC CONFIG
 # ============================================================
