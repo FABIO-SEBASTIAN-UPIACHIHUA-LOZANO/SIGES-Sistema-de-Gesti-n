@@ -1,7 +1,8 @@
+
 import React, { useContext, useEffect, useState } from "react";
+
 import {
   Users,
-  Wrench,
   AlertTriangle,
   DollarSign,
   CheckCircle2,
@@ -9,12 +10,12 @@ import {
   Loader2,
   Activity
 } from "lucide-react";
+
 import { AuthContext } from "../context/AuthContext";
 import api from "../services/api";
 
 export function Dashboard() {
   const { user } = useContext(AuthContext);
-
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -72,13 +73,15 @@ export function Dashboard() {
         </div>
       )}
 
-      {/* STATS PRINCIPALES (Basado estrictamente en DashboardStats real) */}
+      {/* STATS PRINCIPALES */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
             <Users className="h-5 w-5" />
           </div>
-          <p className="mt-5 text-sm font-medium text-slate-500">Total Clientes</p>
+          <p className="mt-5 text-sm font-medium text-slate-500">
+            Total Clientes
+          </p>
           <p className="mt-1 text-2xl font-bold text-slate-900">
             {data?.total_clientes ?? 0}
           </p>
@@ -88,7 +91,9 @@ export function Dashboard() {
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
             <DollarSign className="h-5 w-5" />
           </div>
-          <p className="mt-5 text-sm font-medium text-slate-500">Ingresos Hoy</p>
+          <p className="mt-5 text-sm font-medium text-slate-500">
+            Ingresos Hoy
+          </p>
           <p className="mt-1 text-2xl font-bold text-slate-900">
             S/ {Number(data?.ingresos_hoy || 0).toFixed(2)}
           </p>
@@ -98,7 +103,9 @@ export function Dashboard() {
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
             <AlertTriangle className="h-5 w-5" />
           </div>
-          <p className="mt-5 text-sm font-medium text-slate-500">Productos con Stock Bajo</p>
+          <p className="mt-5 text-sm font-medium text-slate-500">
+            Productos con Stock Bajo
+          </p>
           <p className="mt-1 text-2xl font-bold text-slate-900">
             {data?.productos_stock_bajo ?? 0}
           </p>

@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
+
+import React, { useEffect, useMemo, useState, useContext } from "react";
 import {
   Search,
   Plus,
@@ -16,8 +17,8 @@ import {
   RefreshCw,
 } from "lucide-react";
 import api from "../services/api";
-import { useContext } from "react";
 import { AuthContext } from "../context/AuthContext";
+import { useNotification } from "../context/NotificationContext";
 
 const emptyForm = {
   nombres: "",
@@ -54,6 +55,7 @@ const getErrorMessage = (error) => {
 
 export function Clients() {
   const { user } = useContext(AuthContext);
+  const { notify } = useNotification();
 
   const role = String(user?.rol || "").toUpperCase();
 
@@ -75,6 +77,22 @@ export function Clients() {
   const [menuOpen, setMenuOpen] = useState(null);
 
   const [form, setForm] = useState(emptyForm);
+
+  // ============================================================
+  // NOTIFICACIÓN PERSISTENTE
+  // ============================================================
+
+  const saveNotification = async (titulo, mensaje) => {
+    try {
+      await api.post("/notifications/mine", {
+        titulo,
+        mensaje,
+        tipo: "SUCCESS",
+      });
+    } catch (err) {
+      console.error("No se pudo guardar la notificación:", err);
+    }
+  };
 
   // ============================================================
   // CARGAR CLIENTES
@@ -218,61 +236,83 @@ export function Clients() {
   // ============================================================
   // GUARDAR CLIENTE
   // ============================================================
-const handleSubmit = async (event) => {
-  event.preventDefault();
 
-  const validationError = validateForm();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
 
-  if (validationError) {
-    setFormError(validationError);
-    return;
-  }
+    const validationError = validateForm();
 
-  setSaving(true);
-  setFormError("");
-
-  const payload = {
-    nombres: form.nombres.trim(),
-    apellidos: form.apellidos.trim(),
-    documento: form.documento.trim(),
-    telefono: form.telefono.trim(),
-    email: form.email.trim() || null,
-    direccion: form.direccion.trim() || null,
-  };
-
-  try {
-    if (editingClient) {
-      await api.put(`/clients/${editingClient.id}`, {
-        ...payload,
-        activo: form.activo,
-      });
-    } else {
-      await api.post("/clients/", payload);
+    if (validationError) {
+      setFormError(validationError);
+      notify(validationError, "warning");
+      return;
     }
 
-    // Cerramos directamente porque saving todavía es true
-    setModalOpen(false);
-    setEditingClient(null);
-    setForm(emptyForm);
+    setSaving(true);
     setFormError("");
 
-    await loadClients();
-  } catch (err) {
-    console.error("Error guardando cliente:", err);
-    setFormError(getErrorMessage(err));
-  } finally {
-    setSaving(false);
-  }
-};
+    const payload = {
+      nombres: form.nombres.trim(),
+      apellidos: form.apellidos.trim(),
+      documento: form.documento.trim(),
+      telefono: form.telefono.trim(),
+      email: form.email.trim() || null,
+      direccion: form.direccion.trim() || null,
+    };
+
+    const wasEditing = Boolean(editingClient);
+
+    try {
+      if (wasEditing) {
+        await api.put(`/clients/${editingClient.id}`, {
+          ...payload,
+          activo: form.activo,
+        });
+      } else {
+        await api.post("/clients/", payload);
+      }
+
+      const nombreCliente = `${payload.nombres} ${payload.apellidos}`;
+
+      const titulo = wasEditing
+        ? "Cliente actualizado"
+        : "Cliente registrado";
+
+      const mensaje = wasEditing
+        ? `Se actualizaron los datos del cliente ${nombreCliente}.`
+        : `Se registró correctamente al cliente ${nombreCliente}.`;
+
+      // Mostrar notificación visual.
+      notify(mensaje, "success");
+
+      // Guardar notificación en el historial de la campanita.
+      await saveNotification(titulo, mensaje);
+
+      setModalOpen(false);
+      setEditingClient(null);
+      setForm(emptyForm);
+      setFormError("");
+
+      await loadClients();
+    } catch (err) {
+      console.error("Error guardando cliente:", err);
+
+      const errorMessage = getErrorMessage(err);
+
+      setFormError(errorMessage);
+      notify(errorMessage, "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // ============================================================
   // RENDER
   // ============================================================
 
   return (
     <div className="space-y-6">
-      {/* ======================================================
-          HEADER
-      ======================================================= */}
+      {/* HEADER */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="flex items-center gap-2">
@@ -319,9 +359,7 @@ const handleSubmit = async (event) => {
         </div>
       </div>
 
-      {/* ======================================================
-          ERROR GENERAL
-      ======================================================= */}
+      {/* ERROR GENERAL */}
       {error && (
         <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4">
           <AlertCircle
@@ -347,9 +385,7 @@ const handleSubmit = async (event) => {
         </div>
       )}
 
-      {/* ======================================================
-          KPIs
-      ======================================================= */}
+      {/* KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
@@ -406,11 +442,8 @@ const handleSubmit = async (event) => {
         </div>
       </div>
 
-      {/* ======================================================
-          TABLA
-      ======================================================= */}
+      {/* TABLA */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        {/* Toolbar */}
         <div className="flex flex-col gap-4 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-semibold text-slate-900">
@@ -496,14 +529,10 @@ const handleSubmit = async (event) => {
                     key={client.id}
                     className="transition hover:bg-slate-50/70"
                   >
-                    {/* Cliente */}
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-50 font-semibold text-indigo-600">
-                          {getInitials(
-                            client.nombres,
-                            client.apellidos
-                          )}
+                          {getInitials(client.nombres, client.apellidos)}
                         </div>
 
                         <div>
@@ -518,7 +547,6 @@ const handleSubmit = async (event) => {
                       </div>
                     </td>
 
-                    {/* Contacto */}
                     <td className="px-6 py-4">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 text-sm text-slate-600">
@@ -539,7 +567,6 @@ const handleSubmit = async (event) => {
                       </div>
                     </td>
 
-                    {/* Dirección */}
                     <td className="px-6 py-4">
                       {client.direccion ? (
                         <div className="flex max-w-xs items-start gap-2 text-sm text-slate-600">
@@ -558,7 +585,6 @@ const handleSubmit = async (event) => {
                       )}
                     </td>
 
-                    {/* Estado */}
                     <td className="px-6 py-4">
                       <span
                         className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -571,7 +597,6 @@ const handleSubmit = async (event) => {
                       </span>
                     </td>
 
-                    {/* Acciones */}
                     <td className="relative px-6 py-4 text-right">
                       {canEdit && (
                         <>
@@ -579,9 +604,7 @@ const handleSubmit = async (event) => {
                             type="button"
                             onClick={() =>
                               setMenuOpen(
-                                menuOpen === client.id
-                                  ? null
-                                  : client.id
+                                menuOpen === client.id ? null : client.id
                               )
                             }
                             className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
@@ -593,9 +616,7 @@ const handleSubmit = async (event) => {
                             <div className="absolute right-6 top-12 z-20 w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl">
                               <button
                                 type="button"
-                                onClick={() =>
-                                  openEditModal(client)
-                                }
+                                onClick={() => openEditModal(client)}
                                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-50"
                               >
                                 <Pencil size={15} />
@@ -627,10 +648,7 @@ const handleSubmit = async (event) => {
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-50 font-semibold text-indigo-600">
-                      {getInitials(
-                        client.nombres,
-                        client.apellidos
-                      )}
+                      {getInitials(client.nombres, client.apellidos)}
                     </div>
 
                     <div>
@@ -726,9 +744,7 @@ const handleSubmit = async (event) => {
         )}
       </div>
 
-      {/* ======================================================
-          MODAL CREAR / EDITAR
-      ======================================================= */}
+      {/* MODAL CREAR / EDITAR */}
       {modalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
@@ -739,13 +755,10 @@ const handleSubmit = async (event) => {
           }}
         >
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-            {/* Modal header */}
             <div className="flex items-center justify-between border-b border-slate-200 px-6 py-5">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">
-                  {editingClient
-                    ? "Editar cliente"
-                    : "Nuevo cliente"}
+                  {editingClient ? "Editar cliente" : "Nuevo cliente"}
                 </h2>
 
                 <p className="mt-1 text-sm text-slate-500">
@@ -765,7 +778,6 @@ const handleSubmit = async (event) => {
               </button>
             </div>
 
-            {/* Form */}
             <form onSubmit={handleSubmit}>
               <div className="space-y-5 p-6">
                 {formError && (
@@ -784,10 +796,7 @@ const handleSubmit = async (event) => {
                 {/* Datos personales */}
                 <div>
                   <div className="mb-3 flex items-center gap-2">
-                    <UserRound
-                      size={17}
-                      className="text-indigo-600"
-                    />
+                    <UserRound size={17} className="text-indigo-600" />
 
                     <h3 className="font-semibold text-slate-800">
                       Datos del cliente

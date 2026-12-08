@@ -16,6 +16,9 @@ import {
 import { Layout } from "./components/Layout";
 import { hasModulePermission } from "./utils/permissions";
 
+import { NotificationProvider } from "./context/NotificationContext";
+
+
 import { Login } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
 import { Services } from "./pages/Services";
@@ -88,6 +91,7 @@ function ProtectedRoute({ children, roles, module }) {
 
 export default function App() {
   return (
+ <NotificationProvider>
     <AuthProvider>
       <BrowserRouter>
         <Routes>
@@ -368,6 +372,7 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+  </NotificationProvider>
   );
 }
 
