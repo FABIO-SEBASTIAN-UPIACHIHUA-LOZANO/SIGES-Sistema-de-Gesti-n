@@ -1,5 +1,5 @@
 import { useContext, useState, useEffect } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Eye,
@@ -72,6 +72,9 @@ function getErrorMessage(error) {
 export function Login() {
   const { user, login } = useContext(AuthContext);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const sessionExpired = new URLSearchParams(location.search).get("expired") === "1";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -79,7 +82,9 @@ export function Login() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    sessionExpired ? "Tu sesión ha expirado o fue cerrada. Inicia sesión nuevamente." : ""
+  );
 
   // Estado del carrusel
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -107,7 +112,7 @@ export function Login() {
     setLoading(true);
 
     try {
-      const userData = await login(email.trim(), password);
+      const userData = await login(email.trim(), password, rememberMe);
       if (String(userData?.rol).toUpperCase() === "SUPERADMIN") {
         navigate("/superadmin", { replace: true });
       } else {

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
+  Bell,
   CalendarDays,
   CheckCircle2,
   ClipboardList,
@@ -461,9 +462,13 @@ export const Services = () => {
     try {
       await api.post("/notifications/send", {
         servicio_id: serviceId,
+        tipo: "SERVICIO",
+        titulo: `Aviso de servicio #${serviceId}`,
         mensaje:
           "Hola, su servicio se encuentra listo para ser recogido. Gracias por su confianza.",
       });
+
+      window.dispatchEvent(new CustomEvent("notifications:updated"));
 
       window.alert(
         "Notificación registrada correctamente."
@@ -757,17 +762,28 @@ export const Services = () => {
                       </td>
 
                       <td className="px-6 py-4 text-right">
-                        <button
-                          onClick={() =>
-                            navigate(
-                              `/servicios/${service.id}`
-                            )
-                          }
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
-                        >
-                          Ver detalle
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </button>
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleNotify(service.id)}
+                            title="Enviar notificación del servicio"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700"
+                          >
+                            <Bell className="h-3.5 w-3.5" />
+                            Notificar
+                          </button>
+                          <button
+                            onClick={() =>
+                              navigate(
+                                `/servicios/${service.id}`
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+                          >
+                            Ver detalle
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -848,17 +864,27 @@ export const Services = () => {
                     </div>
                   </div>
 
-                  <button
-                    onClick={() =>
-                      navigate(
-                        `/servicios/${service.id}`
-                      )
-                    }
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                  >
-                    Ver detalle
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
+                  <div className="mt-4 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleNotify(service.id)}
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-amber-50 hover:text-amber-700"
+                    >
+                      <Bell className="h-4 w-4" />
+                      Notificar
+                    </button>
+                    <button
+                      onClick={() =>
+                        navigate(
+                          `/servicios/${service.id}`
+                        )
+                      }
+                      className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      Ver detalle
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

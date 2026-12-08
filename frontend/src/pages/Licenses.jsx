@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import {
   KeyRound,
   Plus,
   Search,
+  Bell,
   ShieldCheck,
   ShieldAlert,
   Clock,
@@ -24,6 +26,7 @@ import {
 } from "lucide-react";
 
 export function Licenses() {
+  const navigate = useNavigate();
   const [licenses, setLicenses] = useState([]);
   const [clients, setClients] = useState([]);
   const [equipment, setEquipment] = useState([]);
@@ -61,6 +64,7 @@ export function Licenses() {
       setLicenses(Array.isArray(licRes.data) ? licRes.data : []);
       setClients(Array.isArray(cliRes.data) ? cliRes.data : []);
       setEquipment(Array.isArray(eqRes.data) ? eqRes.data : []);
+      window.dispatchEvent(new CustomEvent("notifications:updated"));
     } catch (err) {
       console.error("Error al cargar licencias:", err);
     } finally {
@@ -298,16 +302,26 @@ export function Licenses() {
 
       {/* Alerta de licencias próximas a vencer / vencidas */}
       {(porVencer > 0 || vencidas > 0) && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 flex items-start gap-3 text-amber-900">
-          <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-          <div className="text-sm">
-            <p className="font-semibold">Atención con la vigencia de software</p>
-            <p className="mt-0.5 text-amber-800">
-              Tienes {porVencer > 0 && <span className="font-semibold">{porVencer} licencias por vencer próximamente</span>}
-              {porVencer > 0 && vencidas > 0 && " y "}
-              {vencidas > 0 && <span className="font-semibold">{vencidas} licencias vencidas</span>}. Se recomienda renovar para evitar vulnerabilidades de seguridad.
-            </p>
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-amber-900">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="text-sm">
+              <p className="font-semibold">Atención con la vigencia de software</p>
+              <p className="mt-0.5 text-amber-800">
+                Tienes {porVencer > 0 && <span className="font-semibold">{porVencer} licencias por vencer próximamente</span>}
+                {porVencer > 0 && vencidas > 0 && " y "}
+                {vencidas > 0 && <span className="font-semibold">{vencidas} licencias vencidas</span>}. Se recomienda renovar para evitar vulnerabilidades de seguridad.
+              </p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() => navigate("/notificaciones")}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+          >
+            <Bell className="h-3.5 w-3.5" />
+            Ver alertas
+          </button>
         </div>
       )}
 

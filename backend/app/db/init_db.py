@@ -1,13 +1,57 @@
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 from app.db.session import SessionLocal, engine, Base
 from app.models.company import Company
 from app.models.role import Role
 from app.models.user import User
 from app.models.product import Product
+from app.models.revoked_token import RevokedToken
 from app.core.security import get_password_hash
+
+
+def _ensure_notification_columns():
+    """Garantiza columnas nuevas de notificaciones en bases existentes."""
+    if engine.dialect.name != "postgresql":
+        return
+
+    inspector = inspect(engine)
+    if "notifications" not in inspector.get_table_names():
+        return
+
+    existing_cols = {col["name"] for col in inspector.get_columns("notifications")}
+    statements = [
+        "ALTER TABLE notifications ALTER COLUMN cliente_id DROP NOT NULL",
+        "ALTER TABLE notifications ALTER COLUMN servicio_id DROP NOT NULL",
+    ]
+    if "licencia_id" not in existing_cols:
+        statements.append(
+            "ALTER TABLE notifications ADD COLUMN licencia_id INTEGER REFERENCES licenses(id) ON DELETE CASCADE"
+        )
+    if "usuario_id" not in existing_cols:
+        statements.append(
+            "ALTER TABLE notifications ADD COLUMN usuario_id INTEGER REFERENCES users(id) ON DELETE SET NULL"
+        )
+    if "titulo" not in existing_cols:
+        statements.append("ALTER TABLE notifications ADD COLUMN titulo VARCHAR(150)")
+    if "leido" not in existing_cols:
+        statements.append("ALTER TABLE notifications ADD COLUMN leido BOOLEAN NOT NULL DEFAULT FALSE")
+    if "leido_en" not in existing_cols:
+        statements.append("ALTER TABLE notifications ADD COLUMN leido_en TIMESTAMPTZ")
+
+    statements.extend([
+        "CREATE INDEX IF NOT EXISTS ix_notifications_licencia_id ON notifications (licencia_id)",
+        "CREATE INDEX IF NOT EXISTS ix_notifications_empresa_leido ON notifications (empresa_id, leido)",
+    ])
+
+    with engine.begin() as conn:
+        for stmt in statements:
+            conn.execute(text(stmt))
+
 
 def init_db():
     Base.metadata.create_all(bind=engine)
+    _ensure_notification_columns()
 
     db: Session = SessionLocal()
 
@@ -93,10 +137,14 @@ def init_db():
                     "productos": {"ver": True, "crear": False, "editar": False, "eliminar": False},
                     "pagos": {"ver": False, "crear": False, "editar": False, "eliminar": False},
                     "comprobantes": {"ver": False, "crear": False, "editar": False, "eliminar": False},
-                    "licencias": {"ver": True, "crear": True, "editar": True, "eliminar": False}
+                    "licencias": {"ver": True, "crear": True, "editar": True, "eliminar": False},
+                    "notificaciones": {"ver": True, "crear": True, "editar": True, "eliminar": False}
                 }
             )
             db.add(tecnico)
+        elif isinstance(tecnico.permisos, dict) and "notificaciones" not in tecnico.permisos:
+            tecnico.permisos["notificaciones"] = {"ver": True, "crear": True, "editar": True, "eliminar": False}
+            flag_modified(tecnico, "permisos")
 
         # VENDEDOR DEMO
         vendedor = db.query(User).filter(User.email == "vendedor@sistec.com").first()
@@ -115,10 +163,14 @@ def init_db():
                     "productos": {"ver": True, "crear": False, "editar": False, "eliminar": False},
                     "pagos": {"ver": True, "crear": True, "editar": False, "eliminar": False},
                     "comprobantes": {"ver": True, "crear": True, "editar": False, "eliminar": False},
-                    "licencias": {"ver": True, "crear": True, "editar": False, "eliminar": False}
+                    "licencias": {"ver": True, "crear": True, "editar": False, "eliminar": False},
+                    "notificaciones": {"ver": True, "crear": True, "editar": True, "eliminar": False}
                 }
             )
             db.add(vendedor)
+        elif isinstance(vendedor.permisos, dict) and "notificaciones" not in vendedor.permisos:
+            vendedor.permisos["notificaciones"] = {"ver": True, "crear": True, "editar": True, "eliminar": False}
+            flag_modified(vendedor, "permisos")
 
         # PRODUCTO DEMO
         prod = db.query(Product).filter(Product.codigo == "REP-001", Product.empresa_id == demo_company.id).first()

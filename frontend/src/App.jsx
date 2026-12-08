@@ -30,6 +30,7 @@ import { Payments } from "./pages/Payments";
 import { Invoices } from "./pages/Invoices";
 import { Superadmin } from "./pages/Superadmin";
 import { Licenses } from "./pages/Licenses";
+import { Notifications } from "./pages/Notifications";
 import { MobileCameraUpload } from "./pages/MobileCameraUpload";
 
 function getRole(user) {
@@ -308,6 +309,22 @@ export default function App() {
               element={
                 <ProtectedRoute roles={["ADMIN", "SUPERADMIN"]}>
                   <Audit />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* =========================
+                NOTIFICACIONES
+                ADMIN + TECNICO + VENDEDOR
+            ========================== */}
+            <Route
+              path="notificaciones"
+              element={
+                <ProtectedRoute
+                  roles={["ADMIN", "TECNICO", "VENDEDOR"]}
+                  module="notificaciones"
+                >
+                  <Notifications />
                 </ProtectedRoute>
               }
             />

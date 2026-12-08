@@ -12,6 +12,7 @@ from app.models.audit import Audit
 from app.models.service_item import ServiceItem
 from app.models.invoice import Invoice, InvoiceType, InvoiceStatus, InvoiceItem
 from app.models.license import License
+from app.models.revoked_token import RevokedToken
 
 
 __all__ = [
@@ -33,4 +34,5 @@ __all__ = [
     "InvoiceStatus",
     "InvoiceItem",
     "License",
+    "RevokedToken",
 ]

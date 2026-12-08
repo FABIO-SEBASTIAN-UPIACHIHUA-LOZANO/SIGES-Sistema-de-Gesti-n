@@ -19,6 +19,7 @@ from app.schemas.service import (
 from app.models.user import User
 from app.api.deps import get_current_user, check_permission
 from app.services.audit_service import log_audit
+from app.services.notification_service import NotificationService
 
 router = APIRouter()
 
@@ -135,7 +136,7 @@ def update_service_status(
     if current_user.rol.nombre != "SUPERADMIN":
         query = query.filter(Service.empresa_id == current_user.empresa_id)
 
-    service = query.first()
+    service = query.with_for_update(of=Service).first()
 
     if not service:
         raise HTTPException(
@@ -143,6 +144,7 @@ def update_service_status(
             detail="Servicio no encontrado",
         )
 
+    old_status = service.estado
     service.estado = status_in.estado
 
     if status_in.diagnostico is not None:
@@ -157,8 +159,13 @@ def update_service_status(
     ]:
         service.fecha_finalizacion = datetime.now(timezone.utc)
 
-    db.commit()
-    db.refresh(service)
+    NotificationService.notify_service_status_change(
+        db=db,
+        service=service,
+        old_status=old_status,
+        new_status=service.estado,
+        usuario_id=current_user.id,
+    )
 
     log_audit(
         db,
@@ -170,6 +177,7 @@ def update_service_status(
         descripcion=f"Servicio #{service.id} cambió a estado {service.estado}",
     )
 
+    db.refresh(service)
     return service
 
 @router.post("/{service_id}/products")

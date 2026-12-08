@@ -1,31 +1,47 @@
 from typing import Callable
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import jwt, JWTError
+from jose import JWTError
 from sqlalchemy.orm import Session
 from app.core.config import settings
+from app.core.security import decode_access_token
 from app.db.session import get_db
+from app.models.revoked_token import RevokedToken
 from app.models.user import User
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login")
 
-def get_current_user(db: Session = Depends(get_db), token: str = Depends(oauth2_scheme)) -> User:
-    credentials_exception = HTTPException(
+def get_session_claims(token: str = Depends(oauth2_scheme)) -> dict:
+    try:
+        payload = decode_access_token(token)
+        payload["sub"] = int(payload["sub"])
+    except (JWTError, ValueError) as exc:
+        raise invalid_session() from exc
+
+    if not 0 < payload["sub"] <= 2_147_483_647:
+        raise invalid_session()
+    return payload
+
+
+def invalid_session() -> HTTPException:
+    return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="No se pudo validar las credenciales",
+        detail="No se pudo validar la sesi?n",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        user_id: str = payload.get("sub")
-        if user_id is None:
-            raise credentials_exception
-    except JWTError:
-        raise credentials_exception
-    
-    user = db.query(User).filter(User.id == int(user_id)).first()
+
+
+def get_current_user(
+    db: Session = Depends(get_db),
+    claims: dict = Depends(get_session_claims),
+) -> User:
+    is_revoked = db.query(RevokedToken.id).filter(RevokedToken.jti == claims["jti"]).first()
+    if is_revoked:
+        raise invalid_session()
+
+    user = db.query(User).filter(User.id == claims["sub"]).first()
     if user is None:
-        raise credentials_exception
+        raise invalid_session()
     if not user.activo:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Usuario inactivo")
     

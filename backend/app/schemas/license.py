@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Optional
+from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, model_validator
 
 class LicenseBase(BaseModel):
@@ -55,3 +55,11 @@ class LicenseResponse(LicenseBase):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class LicenseAlertsResponse(BaseModel):
+    total_alertas: int
+    vencidas: int
+    por_vencer: int
+    dias_anticipacion: int
+    items: List[LicenseResponse]

@@ -1,19 +1,20 @@
 from datetime import date, datetime, timezone
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload
 from app.db.session import get_db
 from app.models.license import License
 from app.models.client import Client
 from app.models.equipment import Equipment
 from app.models.user import User
-from app.schemas.license import LicenseCreate, LicenseUpdate, LicenseResponse
+from app.schemas.license import LicenseCreate, LicenseUpdate, LicenseResponse, LicenseAlertsResponse
 from app.api.deps import get_current_user, check_permission
 from app.services.audit_service import log_audit
+from app.services.notification_service import NotificationService
 
 router = APIRouter()
 
-def compute_license_response(lic: License) -> LicenseResponse:
+def compute_license_response(lic: License, days_threshold: int = 30) -> LicenseResponse:
     today = date.today()
     dias_restantes = None
     estado = "ACTIVA"
@@ -25,7 +26,7 @@ def compute_license_response(lic: License) -> LicenseResponse:
         dias_restantes = delta
         if delta < 0:
             estado = "VENCIDA"
-        elif delta <= 30:
+        elif delta <= days_threshold:
             estado = "POR_VENCER"
         else:
             estado = "ACTIVA"
@@ -67,6 +68,9 @@ def get_licenses(
     db: Session = Depends(get_db),
     current_user: User = Depends(check_permission("licencias", "ver"))
 ):
+    empresa_scope = None if current_user.rol.nombre == "SUPERADMIN" else current_user.empresa_id
+    NotificationService.sync_license_expiration_alerts(db, empresa_id=empresa_scope)
+
     query = db.query(License).options(joinedload(License.cliente), joinedload(License.equipo))
     if current_user.rol.nombre != "SUPERADMIN":
         query = query.filter(License.empresa_id == current_user.empresa_id)
@@ -78,6 +82,45 @@ def get_licenses(
 
     licenses = query.order_by(License.created_at.desc()).all()
     return [compute_license_response(lic) for lic in licenses]
+
+
+@router.get("/alerts", response_model=LicenseAlertsResponse)
+def get_license_alerts(
+    dias: int = Query(default=30, ge=1, le=365),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    empresa_scope = None if current_user.rol.nombre == "SUPERADMIN" else current_user.empresa_id
+    NotificationService.sync_license_expiration_alerts(db, empresa_id=empresa_scope, days_threshold=dias)
+
+    query = (
+        db.query(License)
+        .options(joinedload(License.cliente), joinedload(License.equipo))
+        .filter(License.es_permanente == False, License.fecha_fin.isnot(None))
+    )
+    if current_user.rol.nombre != "SUPERADMIN":
+        query = query.filter(License.empresa_id == current_user.empresa_id)
+
+    alert_items = []
+    vencidas_count = 0
+    por_vencer_count = 0
+    for lic in query.all():
+        computed = compute_license_response(lic, days_threshold=dias)
+        if computed.estado_vencimiento == "VENCIDA":
+            vencidas_count += 1
+            alert_items.append(computed)
+        elif computed.estado_vencimiento == "POR_VENCER":
+            por_vencer_count += 1
+            alert_items.append(computed)
+
+    alert_items.sort(key=lambda item: item.dias_restantes if item.dias_restantes is not None else 999999)
+    return LicenseAlertsResponse(
+        total_alertas=len(alert_items),
+        vencidas=vencidas_count,
+        por_vencer=por_vencer_count,
+        dias_anticipacion=dias,
+        items=alert_items,
+    )
 
 @router.post("/", response_model=LicenseResponse, status_code=status.HTTP_201_CREATED)
 def create_license(
@@ -129,6 +172,7 @@ def create_license(
         entidad_id=new_lic.id,
         descripcion=f"Licencia '{new_lic.nombre_producto}' ({new_lic.categoria}) creada"
     )
+    NotificationService.sync_license_expiration_alerts(db, empresa_id=empresa_id)
 
     # Re-cargar con relaciones
     loaded_lic = db.query(License).options(joinedload(License.cliente), joinedload(License.equipo)).filter(License.id == new_lic.id).first()
@@ -175,6 +219,7 @@ def update_license(
         entidad_id=lic.id,
         descripcion=f"Licencia '{lic.nombre_producto}' actualizada"
     )
+    NotificationService.sync_license_expiration_alerts(db, empresa_id=lic.empresa_id)
 
     loaded_lic = db.query(License).options(joinedload(License.cliente), joinedload(License.equipo)).filter(License.id == lic.id).first()
     return compute_license_response(loaded_lic)
