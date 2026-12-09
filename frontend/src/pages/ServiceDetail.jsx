@@ -1293,7 +1293,6 @@ export function ServiceDetail() {
 
       {productModalOpen && (
         <div
-          role="presentation"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
         >
           <button
@@ -1499,7 +1498,6 @@ export function ServiceDetail() {
 
       {invoiceModalOpen && (
         <div
-          role="presentation"
           className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
         >
           <button

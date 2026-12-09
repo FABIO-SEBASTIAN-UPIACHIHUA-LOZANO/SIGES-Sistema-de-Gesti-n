@@ -582,11 +582,10 @@ export function Clients() {
 
                     <td className="px-6 py-4">
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
-                          client.activo
+                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${client.activo
                             ? "bg-emerald-50 text-emerald-700"
                             : "bg-slate-100 text-slate-600"
-                        }`}
+                          }`}
                       >
                         {client.activo ? "Activo" : "Inactivo"}
                       </span>
@@ -665,11 +664,10 @@ export function Clients() {
                   </div>
 
                   <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                      client.activo
+                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${client.activo
                         ? "bg-emerald-50 text-emerald-700"
                         : "bg-slate-100 text-slate-600"
-                    }`}
+                      }`}
                   >
                     {client.activo ? "Activo" : "Inactivo"}
                   </span>
@@ -745,7 +743,6 @@ export function Clients() {
       {/* MODAL CREAR / EDITAR */}
       {modalOpen && (
         <div
-          role="presentation"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
         >
           <button

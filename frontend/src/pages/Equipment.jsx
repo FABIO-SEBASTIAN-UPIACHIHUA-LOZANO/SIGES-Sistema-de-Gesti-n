@@ -314,14 +314,15 @@ export function Equipment() {
   };
 
   return (
-    <div role="presentation"
-      className="space-y-6"
-      onClick={() => {
-        if (menuOpen !== null) {
-          setMenuOpen(null);
-        }
-      }}
-    >
+    <div className="space-y-6">
+      {menuOpen !== null && (
+        <button
+          type="button"
+          aria-label="Cerrar menú"
+          className="fixed inset-0 z-10 cursor-default"
+          onClick={() => setMenuOpen(null)}
+        />
+      )}
       {/* HEADER */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
@@ -587,7 +588,7 @@ export function Equipment() {
                         </button>
 
                         {menuOpen === item.id && (
-                          <div role="presentation"
+                          <div
                             className="absolute right-6 top-12 z-20 w-48 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-xl"
                           >
                             <div className="px-2 py-1">
@@ -717,7 +718,7 @@ export function Equipment() {
 
       {/* MODAL */}
       {modalOpen && (
-        <div role="presentation"
+        <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
           <button
             type="button"

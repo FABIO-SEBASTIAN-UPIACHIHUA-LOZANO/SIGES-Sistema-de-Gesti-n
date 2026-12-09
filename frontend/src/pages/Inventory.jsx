@@ -500,12 +500,11 @@ export function Inventory() {
 
                     <td className="px-6 py-4 text-center">
                       <span
-                        className={`text-sm font-bold ${
-                          Number(product.stock) <=
-                          Number(product.stock_minimo)
+                        className={`text-sm font-bold ${Number(product.stock) <=
+                            Number(product.stock_minimo)
                             ? "text-red-600"
                             : "text-slate-800"
-                        }`}
+                          }`}
                       >
                         {product.stock}
                       </span>
@@ -664,7 +663,6 @@ export function Inventory() {
       {/* MODAL */}
       {modalOpen && (
         <div
-          role="presentation"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
         >
           <button

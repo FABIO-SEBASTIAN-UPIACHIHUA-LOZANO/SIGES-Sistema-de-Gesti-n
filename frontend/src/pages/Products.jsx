@@ -279,14 +279,15 @@ export function Products() {
   };
 
   return (
-    <div role="presentation"
-      className="space-y-6"
-      onClick={() => {
-        if (menuOpen !== null) {
-          setMenuOpen(null);
-        }
-      }}
-    >
+    <div className="space-y-6">
+      {menuOpen !== null && (
+        <button
+          type="button"
+          aria-label="Cerrar menú"
+          className="fixed inset-0 z-10 cursor-default"
+          onClick={() => setMenuOpen(null)}
+        />
+      )}
       {/* HEADER */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
@@ -593,7 +594,7 @@ export function Products() {
                         </button>
 
                         {menuOpen === product.id && (
-                          <div role="presentation"
+                          <div
                             className="absolute right-6 top-12 z-20 w-48 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-xl"
                           >
                             <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
@@ -733,7 +734,7 @@ export function Products() {
 
       {/* MODAL */}
       {modalOpen && (
-        <div role="presentation"
+        <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
           <button
             type="button"
