@@ -9,7 +9,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-sistec_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sistec_password}
     ports:
-      - "5433:5432"
+      - "5434:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql

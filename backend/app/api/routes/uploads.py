@@ -1,5 +1,6 @@
 import os
 import uuid
+import aiofiles
 from datetime import datetime, timezone
 from typing import Dict, Any, Optional
 from fastapi import APIRouter, File, UploadFile, HTTPException, status
@@ -38,8 +39,8 @@ async def upload_file(file: UploadFile = File(...)):
     
     try:
         contents = await file.read()
-        with open(filepath, "wb") as f:
-            f.write(contents)
+        async with aiofiles.open(filepath, "wb") as f:
+            await f.write(contents)
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -103,8 +104,8 @@ async def upload_session_photo(session_id: str, file: UploadFile = File(...)):
     
     try:
         contents = await file.read()
-        with open(filepath, "wb") as f:
-            f.write(contents)
+        async with aiofiles.open(filepath, "wb") as f:
+            await f.write(contents)
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

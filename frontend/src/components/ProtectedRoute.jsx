@@ -60,7 +60,7 @@ export function Dashboard() {
       }
     };
 
-    cargarDashboard();
+     void cargarDashboard();
   }, []);
 
 

@@ -38,7 +38,7 @@ export function Dashboard() {
       }
     };
 
-    cargarDashboard();
+    void cargarDashboard();
   }, []);
 
   if (loading) {

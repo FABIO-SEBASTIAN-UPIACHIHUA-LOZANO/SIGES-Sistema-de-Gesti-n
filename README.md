@@ -47,3 +47,36 @@ docker compose up -d --build
 docker compose down
 ```
 
+# Pruebas de regresión y SonarQube
+
+## Backend (PowerShell)
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+.\.venv\Scripts\python.exe -m pytest backend\tests -q --cov=backend/app --cov-branch --cov-report=term-missing --cov-report=xml:backend\coverage.xml
+```
+
+La suite usa SQLite en memoria y `tmp_path` para no tocar PostgreSQL ni los uploads reales.
+
+## Frontend (PowerShell)
+
+```powershell
+Set-Location frontend
+npm ci
+npm run test:coverage
+```
+
+Esto genera `frontend/coverage/lcov.info`.
+
+## Docker Compose
+
+```powershell
+docker compose up -d postgres
+docker compose run --rm backend pytest tests -q --cov=app --cov-branch --cov-report=xml:coverage.xml
+npm ci --prefix frontend
+npm run test:coverage --prefix frontend
+sonar-scanner
+```
+
+El servicio de backend copia `backend/tests` una sola vez en `/app`; no se monta otra carpeta de tests. SonarQube consume `backend/coverage.xml` y `frontend/coverage/lcov.info` según `sonar-project.properties`.
